@@ -1,0 +1,1 @@
+const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('dtm',{pick:k=>ipcRenderer.invoke('pick',k),run:c=>ipcRenderer.invoke('run',c),cancel:()=>ipcRenderer.invoke('cancel'),open:()=>ipcRenderer.invoke('open-output'),on:f=>ipcRenderer.on('event',(_e,v)=>f(v))});

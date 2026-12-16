@@ -1,0 +1,90 @@
+{
+  "name": "dtm-precision-studio",
+  "version": "0.2.0",
+  "description": "Disk-backed terrain reconstruction, raster smoothing and quality assessment",
+  "main": "src/main.js",
+  "author": {
+    "name": "Fawaid Corp."
+  },
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "verify": "node scripts/verify_project.js",
+    "dist": "electron-builder --win --x64 --publish never",
+    "dist:portable": "electron-builder --win portable --x64 --publish never",
+    "dist:installer": "electron-builder --win nsis --x64 --publish never",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "electron": "43.0.0",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.fawaidcorp.dtmprecisionstudio",
+    "productName": "DTM Precision Studio",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "r",
+        "to": "r"
+      },
+      {
+        "from": "vendor/R",
+        "to": "vendor/R"
+      },
+      {
+        "from": "vendor/stream",
+        "to": "vendor/stream"
+      },
+      {
+        "from": "docs",
+        "to": "docs"
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "DTM-Precision-Studio-Portable-${version}.exe",
+      "requestExecutionLevel": "user"
+    },
+    "nsis": {
+      "artifactName": "DTM-Precision-Studio-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DTM Precision Studio"
+    },
+    "copyright": "Fawaid Corp.",
+    "extraMetadata": {
+      "author": {
+        "name": "Fawaid Corp."
+      }
+    }
+  }
+}
