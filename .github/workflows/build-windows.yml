@@ -1,0 +1,100 @@
+name: Build Windows EXE
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_r:
+        description: "Bundle R runtime and packages for self-contained executables"
+        required: true
+        type: boolean
+        default: true
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: write
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    env:
+      BUNDLE_R: ${{ github.event_name != 'workflow_dispatch' || inputs.bundle_r }}
+    steps:
+      - uses: actions/checkout@v6.0.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Build and test bundled streaming helper
+        shell: pwsh
+        run: |
+          python -m pip install -r stream/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --clean --onedir --name las_stream --collect-all lazrs --collect-all laspy --collect-all pyproj --distpath stream-build stream/las_stream.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path vendor/stream -Force | Out-Null
+          Copy-Item stream-build/las_stream/* vendor/stream -Recurse -Force
+          python tests/test_stream.py vendor/stream/las_stream.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.5.3"
+          use-public-rspm: true
+      - name: Copy R runtime for tests and self-contained packaging
+        shell: pwsh
+        run: |
+          $rHome = (& Rscript -e "cat(normalizePath(R.home(), winslash='/'))")
+          if (Test-Path vendor/R) { Remove-Item vendor/R -Recurse -Force }
+          New-Item -ItemType Directory -Path vendor/R -Force | Out-Null
+          Copy-Item "$rHome/*" vendor/R -Recurse -Force
+      - name: Install bundled R packages
+        shell: pwsh
+        run: |
+          $env:R_LIBS_USER = ""
+          $env:R_LIBS_SITE = ""
+          & "vendor/R/bin/Rscript.exe" scripts/install_runtime_packages.R "vendor/R/library"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run R parser and synthetic regression tests
+        shell: pwsh
+        run: |
+          $env:R_LIBS_USER = ""
+          $env:R_LIBS_SITE = ""
+          $env:LIDR_STREAM_EXE = (Resolve-Path vendor/stream/las_stream.exe).Path
+          & "vendor/R/bin/Rscript.exe" --vanilla tests/test_dtm.R
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "vendor/R/bin/Rscript.exe" --vanilla tests/test_smoothing.R
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Remove bundled runtime for system-R build
+        if: ${{ env.BUNDLE_R == 'false' }}
+        shell: pwsh
+        run: |
+          Remove-Item vendor/R -Recurse -Force
+          New-Item -ItemType Directory -Path vendor/R -Force | Out-Null
+          New-Item -ItemType File -Path vendor/R/.gitkeep -Force | Out-Null
+      - name: Install Electron dependencies
+        run: npm install
+      - name: Verify project and run tests
+        run: |
+          npm run verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows portable and installer
+        run: npm run dist
+      - name: Verify packaged backend and runtime
+        run: node scripts/verify_packaged_resources.js
+      - name: Upload EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dtm-precision-studio-windows-${{ env.BUNDLE_R == 'true' && 'self-contained' || 'system-r' }}
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/*.exe --generate-notes --title "DTM Precision Studio ${{ github.ref_name }}"
