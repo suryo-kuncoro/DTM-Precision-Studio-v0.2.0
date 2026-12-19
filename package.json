@@ -1,6 +1,6 @@
 {
   "name": "dtm-precision-studio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Disk-backed terrain reconstruction, raster smoothing and quality assessment",
   "main": "src/main.js",
   "author": {

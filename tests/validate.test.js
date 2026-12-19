@@ -2,3 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{validate
 const smooth={mode:'SMOOTH',input:'E:/DTM.tif',output:'E:/results',checkpoints:'',method:'GAUSSIAN',sigma_m:.25,window:3,min_support:.5,review_m:.1,confirm_units:true};
 test('valid raster-only smoothing',()=>assert.equal(validate(smooth),true));test('median smoothing',()=>assert.equal(validate({...smooth,method:'MEDIAN',window:5}),true));
 for(const [name,change] of Object.entries({badRaster:{input:'a.las'},evenWindow:{window:4},zeroSigma:{sigma_m:0},badSupport:{min_support:1.2},missingConfirmation:{confirm_units:false},negativeReview:{review_m:-1},badMode:{mode:'UNKNOWN'},unknownFilter:{method:'FAKE'}}))test(name,()=>assert.throws(()=>validate({...smooth,...change})))
+const reconstruction={...smooth,fill_gaps:true,fill_radius_m:2.5,fill_min_fraction:.15,median_first:true,max_change_m:0};
+test('gap filling with Gaussian and optional median',()=>assert.equal(validate(reconstruction),true));
+test('gap filling without smoothing',()=>assert.equal(validate({...reconstruction,method:'NONE'}),true));
+for(const [name,change] of Object.entries({noWork:{method:'NONE',fill_gaps:false},badFillFlag:{fill_gaps:'true'},badMedianFlag:{median_first:1},badRadius:{fill_radius_m:0},badGapFraction:{fill_min_fraction:0},badGuard:{max_change_m:-1},badGapFractionHigh:{fill_min_fraction:1.01}}))test(name,()=>assert.throws(()=>validate({...reconstruction,...change})));

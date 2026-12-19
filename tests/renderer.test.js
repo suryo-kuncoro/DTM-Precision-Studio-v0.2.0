@@ -1,0 +1,24 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {validate}=require('../src/validate');
+test('renderer submits independent raster reconstruction config',async()=>{
+ const html=fs.readFileSync('src/renderer/index.html','utf8');
+ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(new Set(ids).size,ids.length);
+ const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',checked:false,hidden:false,setAttribute(){}}]));
+ Object.assign(nodes.smooth_input,{value:'E:/DTM.tif'});
+ Object.assign(nodes.smooth_output,{value:'E:/out'});
+ Object.assign(nodes.confirm_units,{checked:true});
+ Object.assign(nodes.fill_gaps,{checked:true});
+ Object.assign(nodes.median_first,{checked:false});
+ for(const [id,value] of Object.entries({method:'GAUSSIAN',sigma_m:.75,window:3,min_support:.5,review_m:.1,fill_radius_m:2.5,fill_min_fraction:.15,max_change_m:0}))nodes[id].value=String(value);
+ let cfg;
+ vm.runInNewContext(fs.readFileSync('src/renderer/app.js','utf8'),{document:{getElementById:id=>nodes[id],querySelectorAll:()=>[]},dtm:{on(){},run:async c=>{cfg=c;validate(c)}}});
+ nodes.tabSmooth.onclick();
+ assert.equal(nodes.generatePanel.hidden,true);
+ assert.equal(nodes.smoothPanel.hidden,false);
+ assert.equal(nodes.windowLabel.hidden,true);
+ nodes.median_first.checked=true;nodes.median_first.onchange();
+ assert.equal(nodes.windowLabel.hidden,false);
+ await nodes.run.onclick();
+ assert.equal(cfg.mode,'SMOOTH');assert.equal(cfg.fill_gaps,true);assert.equal(cfg.fill_radius_m,2.5);assert.equal(cfg.sigma_m,.75);assert.equal(cfg.median_first,true);assert.equal(cfg.max_change_m,0);
+});

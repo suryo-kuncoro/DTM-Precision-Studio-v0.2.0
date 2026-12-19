@@ -3,3 +3,6 @@ Node input validation and syntax checks, Python syntax and archive integrity are
 
 ## v0.2.0
 Local Node validation tests: 20/20. Project/syntax verification, Python syntax, workflow YAML parse and ZIP reconstruction checked before release. R and Windows are unavailable in this environment. New mandatory `tests/test_smoothing.R` tests Gaussian weights, median impulse reduction, constant preservation, NoData mask, unchanged input checksum, difference raster and matched checkpoints. These tests are included but not executed locally. Build and real-data validation remain necessary. Raster post-processing does not automatically repair terrain classification, missing ground or tile seams; no new scientific accuracy claim is made.
+
+## v0.2.1
+Local verification: 30 Node tests passed (including gap configuration and no-op rejection); project checks and Python syntax passed. Mandatory Windows CI runs extended synthetic R tests for a bracketed hole, an unfilled outer edge and large gap, provenance, source checksum, paired/newly-filled checkpoints, gap-only exact valid values, and smoothing guard. R/terra and Windows are absent locally; these regression tests and the actual EXE build are not yet executed. No full-size real raster or >2 billion-point dataset was processed here.
